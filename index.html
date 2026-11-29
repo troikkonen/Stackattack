@@ -102,6 +102,8 @@
   .how { margin: 10px 0; padding-left: 20px; line-height: 1.5; font-size: 15px; }
   .vs { display: inline-block; margin-top: 12px; padding: 8px 16px; border-radius: 16px; background: var(--sun); color: var(--ink); font: 800 16px var(--body); line-height: 1.35; text-shadow: none; box-shadow: 0 3px 0 rgba(29, 24, 56, 0.35); }
   .vs b { font: 400 22px var(--display); }
+  .vstop { position: fixed; left: 0; right: 0; top: calc(max(12px, env(safe-area-inset-top, 0px)) + 66px); text-align: center; pointer-events: none; z-index: 2; animation: bob 2.4s ease-in-out infinite; }
+  .vstop .vs { margin: 0; font-size: 17px; padding: 10px 18px; }
   .result { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin: 12px 0 4px; }
   .result .side { background: #fff; border-radius: 16px; padding: 10px 6px; text-align: center; box-shadow: 0 2px 0 rgba(29, 24, 56, 0.08); }
   .result .side.win { background: var(--sun); }
@@ -135,8 +137,8 @@
   <h1>STACK<br><span>ATTACK</span></h1>
   <p><span class="tap">Tap to drop the block</span></p>
   <p id="titleBest" style="font-size:15px;margin-top:12px"></p>
-  <p id="vsLine" style="margin-top:4px" hidden></p>
 </div>
+<div class="vstop" id="vsLine" hidden></div>
 <div id="bannerHost"></div>
 
 <div class="sheet" id="overSheet" hidden>
@@ -155,7 +157,7 @@
       <div class="side" id="vsThem"><b id="vsThemScore">0</b><span id="vsThemName"></span></div>
     </div>
     <p id="overLine" style="text-align:center;color:#6e6385"></p>
-    <div class="namebox" id="nameBox" hidden><input id="nameIn" maxlength="14" placeholder="Your name" autocomplete="nickname" enterkeyhint="send" aria-label="Your name"><button class="btn go small" id="nameGo" style="flex:0 0 auto;padding:12px 18px">Send</button></div>
+    <div class="namebox" id="nameBox" hidden><input id="nameIn" maxlength="14" placeholder="Your name, so they know" autocomplete="nickname" enterkeyhint="send" aria-label="Your name"><button class="btn go small" id="nameGo" style="flex:0 0 auto;padding:12px 18px">Send</button></div>
     <p class="note" id="shareNote" hidden></p>
     <input class="linkbox" id="linkBox" readonly hidden aria-label="Challenge link">
     <div class="row"><button class="btn go" id="again">Play again</button></div>
@@ -582,6 +584,8 @@ function gameOver() {
       : tie ? 'Dead even. Try again, or send it back.' : `${VS.score - G.score} more to beat ${VS.name}. Same tower, so try again.`;
     $('again').textContent = 'Try again'; $('challengeBtn').textContent = 'Send it back';
   } else { $('again').textContent = 'Play again'; $('challengeBtn').textContent = 'Challenge a friend'; }
+  const sendFirst = VS && G.score >= VS.score;
+  $('again').classList.toggle('go', !sendFirst); $('challengeBtn').classList.toggle('go', !!sendFirst);
   setTimeout(() => { if (G.mode === 'over') $('overSheet').hidden = false; }, G.newBest || won ? 1200 : 500);
   if (won) celebrate('win'); else if (G.newBest) celebrate('best');
   updateHud();
@@ -924,7 +928,7 @@ function updateHud(perfectNow) {
   $('scoreBox').hidden = !playing; $('title').hidden = playing;
   $('score').textContent = G.score; $('bestLine').textContent = VS ? `${VS.name} ${VS.score}` : `Best ${G.best}`;
   $('titleBest').textContent = G.best ? `Best ${G.best}` : '';
-  const v = $('vsLine'); v.hidden = !VS;
+  const v = $('vsLine'); v.hidden = !VS || playing;
   if (VS && v.dataset.k !== VS.name + VS.score) {
     v.dataset.k = VS.name + VS.score;
     v.innerHTML = '<span class="vs"><span id="vsWho"></span> challenges you!<br>Beat <b id="vsTarget"></b> on the same tower</span>';

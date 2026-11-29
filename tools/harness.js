@@ -6,7 +6,7 @@ const anyFn = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPr
 const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : (k === 'canvas' ? {} : typeof k === 'string' && /^(create|get|is|measure)/.test(k) ? () => anyFn() : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
 const els = {};
 function el(id) {
-  if (!els[id]) els[id] = { id, hidden: id.endsWith('Sheet'), textContent: '', innerHTML: '', style: {}, checked: false, onclick: null,
+  if (!els[id]) els[id] = { id, hidden: id.endsWith('Sheet'), textContent: '', innerHTML: '', style: {}, dataset: {}, classList: { toggle() {}, add() {}, remove() {} }, checked: false, onclick: null,
     addEventListener() {}, appendChild() {}, remove() {}, animate() {}, closest() { return null; }, getContext: () => ctx, clientWidth: 400, clientHeight: 820 };
   return els[id];
 }
