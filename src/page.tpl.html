@@ -116,6 +116,9 @@
   .namebox input { flex: 1; }
   .switch #tName { width: 150px; height: auto; font-size: 16px; padding: 8px 10px; border-radius: 12px; }
   .btn.small { font-size: 18px; padding: 12px 10px; }
+  .switch .mini { font: 800 14px var(--body); padding: 8px 12px; border-radius: 12px; border: 2px solid #d9cce8; background: #fff; color: var(--ink); }
+  .switch .mini.warn { background: var(--pop); border-color: var(--pop); color: #fff; }
+  .resetask { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
   .note { text-align: center; font-weight: 800; color: #2f8a4f; margin: 12px 0 0; font-size: 14px; }
   .linkbox { width: 100%; box-sizing: border-box; font: 13px var(--body); padding: 10px; border-radius: 12px; border: 2px solid #d9cce8; margin-top: 8px; }
 </style>
@@ -180,6 +183,9 @@
     <label class="switch" for="tName"><span>Your name for challenges</span><input id="tName" maxlength="14" placeholder="Your name" autocomplete="nickname"></label>
     <label class="switch" for="tFx"><span>Sound effects</span><input id="tFx" type="checkbox"></label>
     <label class="switch" for="tMusic"><span>Background music</span><input id="tMusic" type="checkbox"></label>
+    <div class="switch" id="resetRow"><span id="resetText">Your best: 0</span>
+      <button class="mini" id="resetBest">Reset best</button>
+      <span class="resetask" id="resetAsk" hidden><button class="mini" id="resetNo">Keep it</button><button class="mini warn" id="resetYes">Yes, clear it</button></span></div>
     <div class="panel">
       <p>Brought to you by <a href="https://stooplight.com" target="_blank" rel="noopener">stooplight.com</a>, Vibe coded with Claude</p>
     </div>
@@ -738,7 +744,11 @@ function onTap(e) {
 cv.addEventListener('pointerdown', e => { e.preventDefault(); onTap(e); });
 addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); onTap(null); } });
 $('again').onclick = () => { $('overSheet').hidden = true; G.mode = 'play'; G.confetti = []; reset(); };
-$('aboutBtn').onclick = () => { $('tFx').checked = fxOn; $('tMusic').checked = musicOn; $('tName').value = store.get('name', ''); $('aboutSheet').hidden = false; };
+function showReset(msg) { $('resetText').textContent = msg || (G.best ? `Your best: ${G.best}` : 'No best yet'); $('resetBest').hidden = !G.best; $('resetAsk').hidden = true; }
+$('resetBest').onclick = () => { $('resetText').textContent = `Clear your best of ${G.best}?`; $('resetBest').hidden = true; $('resetAsk').hidden = false; };
+$('resetNo').onclick = () => showReset();
+$('resetYes').onclick = () => { G.best = 0; G.newBest = false; store.set('best', 0); updateHud(); showReset('Best cleared'); };
+$('aboutBtn').onclick = () => { showReset(); $('tFx').checked = fxOn; $('tMusic').checked = musicOn; $('tName').value = store.get('name', ''); $('aboutSheet').hidden = false; };
 $('tName').onchange = e => { const n = cleanName(e.target.value); e.target.value = n; store.set('name', n); };
 function challengeUrl(name) {
   return SITE + '#vs=' + encodeURIComponent(name) + '~' + G.score + '~' + SEED.toString(36);
