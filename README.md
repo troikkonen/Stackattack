@@ -12,3 +12,4 @@ anvils swing faster, drop harder and squash the block under them to half height 
 - Hash options: #party=best or #party=milestone previews the celebrations; #auto plays by itself (handy for recording clips).
 - Scoring: 1 per block; a Perfect adds 1 + streak (bonus capped at +5); 3+ streak grows the block back by 14 (up to 200). Milestone fanfare every 25 blocks; new best gets the victory theme.
 - Best score saved in localStorage key stackattack.best.
+- Challenge a friend: every game has a seed (seeded RNG picks specials, their timing and swing starts). The end screen shares a link `#vs=NAME~SCORE~SEED36`; whoever opens it plays the same tower and sees who won. Name saved in stackattack.name. Links are not checked by a server, so a score can be edited by hand. tools/vstest.js checks it.
