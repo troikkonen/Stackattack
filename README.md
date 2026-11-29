@@ -1,5 +1,7 @@
 # Stack Attack
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 Tap to drop the block swinging on its rope. Land it dead centre for a Perfect (sparkles, rising chime, combo bonus);
 anything hanging over the edge is sliced off. Jelly blocks wobble on the rope but squish into place if 45% or more lands;
 anvils swing faster, drop harder and squash the block under them to half height (+2).
@@ -13,3 +15,9 @@ anvils swing faster, drop harder and squash the block under them to half height 
 - Scoring: 1 per block; a Perfect adds 1 + streak (bonus capped at +5); 3+ streak grows the block back by 14 (up to 200). Milestone fanfare every 25 blocks; new best gets the victory theme.
 - Best score saved in localStorage key stackattack.best.
 - Challenge a friend: every game has a seed (seeded RNG picks specials, their timing and swing starts). The end screen shares a link `#vs=NAME~SCORE~SEED36`; whoever opens it plays the same tower and sees who won. Name saved in stackattack.name. Links are not checked by a server, so a score can be edited by hand. tools/vstest.js checks it.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+The textures in `tex-src/` and the game images made from them in `assets/` (wood, brick, grass, the spark sprite, and the anvil's metal made from the `disturb` texture) come from the [three.js](https://github.com/mrdoob/three.js) examples, which three.js distributes under its own MIT license (Copyright © 2010-2026 three.js authors).
