@@ -45,7 +45,7 @@ const a = boot('', { 'stackattack.name': '"Troy"' });
 const ga = playScripted(a.SA, offs);
 ok(ga.mode === 'over' || ga.score > 0, 'free game ends, score ' + ga.score);
 const url = a.SA.challengeUrl('Troy');
-ok(/^https:\/\/stackattack-game\.netlify\.app\/#vs=Troy~\d+~[0-9a-z]+$/.test(url), 'challenge link ' + url);
+ok(/^https:\/\/stackattack\.stooplight\.com\/#vs=Troy~\d+~[0-9a-z]+$/.test(url), 'challenge link ' + url);
 a.el('challengeBtn').onclick();
 ok(a.shared.length === 1 && a.shared[0].url === url && /can you beat me/.test(a.shared[0].text), 'share sheet gets link and text');
 // 2. Friend opens the link: same tower, same score with the same taps
