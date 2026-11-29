@@ -206,6 +206,10 @@ const SND = {};
 const MUSIC_VOL = 0.26;
 let musicOn = store.get('music', true), fxOn = store.get('fx', true), soundOn = store.get('sound', true);
 let ac = null, master = null, musicSrc = null, musicGain = null, musicEl = null, musicHeld = false;
+// every <audio> we make, so leaving the page can silence all of them; asleep = page left, wait for a tap
+const ELS = new Set(); let asleep = false;
+function track(a) { ELS.add(a); a.addEventListener('ended', () => ELS.delete(a)); return a; }
+function kill(a) { try { a.pause(); a.loop = false; a.removeAttribute('src'); a.load(); } catch (e) {} ELS.delete(a); }
 
 function envAt(g, t, a, peak, dec) { g.gain.value = 0.0001; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); }
 function noiseSrc(c, dur, seed) {
@@ -365,34 +369,37 @@ function live() { return ac && ac.state === 'running'; }
 function play(name, vol) {
   if (!soundOn || !fxOn) return; const s = SND[name]; if (!s) return; vol = vol == null ? 1 : vol;
   if (live()) { try { const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = s.buf; g.gain.value = vol; src.connect(g).connect(master); src.start(); } catch (e) {} return; }
-  if (s.url) { try { const a = new Audio(s.url); a.volume = Math.min(1, vol); const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
+  if (asleep || document.hidden) return;
+  if (s.url) { try { const a = track(new Audio(s.url)); a.volume = Math.min(1, vol); const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
 }
 function startMusic() {
-  if (!soundOn || !musicOn || musicHeld || !SND.music || document.hidden) return;
+  if (!soundOn || !musicOn || musicHeld || asleep || !SND.music || document.hidden) return;
   if (live()) {
     if (musicSrc) return;
-    if (musicEl) { musicEl.pause(); musicEl = null; }
+    if (musicEl) { kill(musicEl); musicEl = null; }
     try {
       musicGain = ac.createGain(); musicGain.gain.setValueAtTime(0.0001, ac.currentTime); musicGain.gain.exponentialRampToValueAtTime(MUSIC_VOL, ac.currentTime + 2);
       musicSrc = ac.createBufferSource(); musicSrc.buffer = SND.music.buf; musicSrc.loop = true; musicSrc.connect(musicGain).connect(master); musicSrc.start();
     } catch (e) { musicSrc = null; }
   } else if (!musicEl && SND.music.url) {
-    try { const el = new Audio(SND.music.url); el.loop = true; el.volume = MUSIC_VOL; musicEl = el; const pr = el.play(); if (pr && pr.catch) pr.catch(() => { if (musicEl === el) musicEl = null; }); } catch (e) { musicEl = null; }
+    try { const el = track(new Audio(SND.music.url)); el.loop = true; el.volume = MUSIC_VOL; musicEl = el; const pr = el.play(); if (pr && pr.catch) pr.catch(() => { if (musicEl === el) musicEl = null; }); } catch (e) { musicEl = null; }
   }
 }
 function stopMusic() {
   if (musicSrc) { try { musicSrc.stop(); } catch (e) {} musicSrc = null; }
-  if (musicEl) { try { musicEl.pause(); } catch (e) {} musicEl = null; }
+  if (musicEl) { kill(musicEl); musicEl = null; }
 }
 // the victory theme plays on its own: the music steps aside, then comes back
-function holdMusic(sec) { musicHeld = true; stopMusic(); clearTimeout(holdMusic.t); holdMusic.t = setTimeout(() => { musicHeld = false; startMusic(); }, sec * 1000); }
+function holdMusic(sec) { musicHeld = true; stopMusic(); clearTimeout(holdMusic.t); holdMusic.t = setTimeout(() => { musicHeld = false; if (!asleep) startMusic(); }, sec * 1000); }
 function unlock() {
+  if (document.hidden) return;
+  asleep = false;
   if (AC) {
     try {
       if (!ac) {
         ac = new AC(); master = ac.createGain(); master.gain.value = 0.9;
         const comp = ac.createDynamicsCompressor(); master.connect(comp).connect(ac.destination);
-        ac.onstatechange = () => { if (live()) startMusic(); };
+        ac.onstatechange = () => { if (live() && !asleep) startMusic(); };
       }
       if (ac.state !== 'running') { const pr = ac.resume(); if (pr && pr.catch) pr.catch(() => {}); }
       const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0);
@@ -402,10 +409,18 @@ function unlock() {
 }
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, unlock, { capture: true, passive: true });
 addEventListener('click', e => { const b = e.target && e.target.closest && e.target.closest('button'); if (b && b.id !== 'snd') play('tap', 0.7); }, true);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { stopMusic(); if (ac && ac.state === 'running') ac.suspend().catch(() => {}); }
-  else if (ac) { const pr = ac.resume(); if (pr && pr.then) pr.then(startMusic, () => {}); }
-});
+// leaving the page (app switch, tab hidden, browser closed) silences everything;
+// the sound comes back on the next tap, never by itself
+function hush() {
+  asleep = true; clearTimeout(holdMusic.t); musicHeld = false; stopMusic();
+  for (const a of [...ELS]) kill(a);
+  if (ac && ac.state === 'running') { try { const pr = ac.suspend(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
+  const ms = navigator.mediaSession; if (ms) { try { ms.metadata = null; ms.playbackState = 'none'; } catch (e) {} }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
+addEventListener('pagehide', hush);
+addEventListener('blur', hush);
+addEventListener('freeze', hush);
 renderSounds();
 
 
